@@ -93,9 +93,9 @@ td{color:#d8ddcf}
 .recycler-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .recycler-group{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:15px}
 .recycler-group h3{font-family:'Barlow Condensed';font-size:20px;color:var(--green);margin-bottom:10px}
-.recycler-item{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:10px}
+.recycler-item{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:10px}
 .recycler-item:last-child{border:0}
-.recycler-item span:last-child{color:var(--green-light);font-weight:bold}
+.recycler-item span:last-child{color:var(--green-light);font-weight:bold;white-space:nowrap}
 footer{margin-top:65px;padding:25px 0;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:10px}
 footer strong{color:var(--green)}
 @media(max-width:700px){
@@ -179,6 +179,7 @@ footer strong{color:var(--green)}
 <button class="monster-button" data-level="60">CRUSH · 60</button>
 <button class="monster-button" data-level="80">PICKAXE · 80</button>
 <button class="monster-button" data-level="100">SKEWER · 100</button>
+<button class="monster-button" data-level="120">DRILL · 120</button>
 </div>
 <button class="primary" id="calculateButton">CALCULATE BOLTS →</button>
 <div class="error" id="error"></div>
@@ -255,6 +256,15 @@ footer strong{color:var(--green)}
 <div class="recycler-item"><span>Rusty Cog</span><span>5</span></div>
 <div class="recycler-item"><span>Scrap Plate</span><span>5</span></div>
 </div>
+<div class="recycler-group">
+<h3>SUNSTONE + RUBY</h3>
+<div class="recycler-item"><span>Small Sunstone</span><span>420</span></div>
+<div class="recycler-item"><span>Small Ruby</span><span>230</span></div>
+<div class="recycler-item"><span>Regular / Medium Sunstone</span><span>850</span></div>
+<div class="recycler-item"><span>Regular / Medium Ruby</span><span>470</span></div>
+<div class="recycler-item"><span>Big Sunstone</span><span>1,450</span></div>
+<div class="recycler-item"><span>Big Ruby</span><span>800</span></div>
+</div>
 </div>
 </div>
 </section>
@@ -266,246 +276,303 @@ NOT AFFILIATED WITH GILLA.
 </main>
 <script>
 "use strict";
+
 const CONFIG = {
-    xpPerLevel: 100,
-    vipMultiplier: 1.5,
-    maximumLevel: 10000
+xpPerLevel: 100,
+vipMultiplier: 1.5,
+maximumLevel: 10000
 };
+
 const MONSTERS = [
-    {name:"Grinner",level:0,description:"Starter monster"},
-    {name:"Robot",level:20,description:"First monster unlock"},
-    {name:"Rot",level:40,description:"Second monster unlock"},
-    {name:"Crush",level:60,description:"Third monster unlock"},
-    {name:"Pickaxe",level:80,description:"Fourth monster unlock"},
-    {name:"Skewer",level:100,description:"Fifth monster unlock"}
+{name:“Grinner”,level:0,description:“Starter monster”},
+{name:“Robot”,level:20,description:“First monster unlock”},
+{name:“Rot”,level:40,description:“Second monster unlock”},
+{name:“Crush”,level:60,description:“Third monster unlock”},
+{name:“Pickaxe”,level:80,description:“Fourth monster unlock”},
+{name:“Skewer”,level:100,description:“Fifth monster unlock”},
+{name:“Drill”,level:120,description:“Sixth monster unlock”}
 ];
+
 const $ = id => document.getElementById(id);
-const format = value => new Intl.NumberFormat("en-US",{
-    maximumFractionDigits:2
+
+const format = value => new Intl.NumberFormat(“en-US”,{
+maximumFractionDigits:2
 }).format(value);
+
 let vipEnabled = false;
 let lastResult = null;
+
 function getLevelCost(level) {
-    return level * CONFIG.xpPerLevel;
+return level * CONFIG.xpPerLevel;
 }
+
 function calculateProgress(from,to,progress,vip) {
-    const multiplier = vip ? CONFIG.vipMultiplier : 1;
-    const rows = [];
-    let total = 0;
-    let totalNormalCost = 0;
-    for(let level=from;level<to;level++){
-        const required = getLevelCost(level);
-        const alreadyEarned = level === from ? progress : 0;
-        const remaining = required-alreadyEarned;
-        const bolts = remaining/multiplier;
-        total += bolts;
-        totalNormalCost += required;
-        rows.push({level,required,alreadyEarned,remaining,bolts});
-    }
-    return {
-        total,
-        rows,
-        totalNormalCost,
-        alreadyEarned:rows.reduce((sum,row)=>sum+row.alreadyEarned,0)
-    };
+const multiplier = vip ? CONFIG.vipMultiplier : 1;
+const rows = [];
+let total = 0;
+let totalNormalCost = 0;
+
+for(let level=from;level<to;level++){
+    const required = getLevelCost(level);
+    const alreadyEarned = level === from ? progress : 0;
+    const remaining = required-alreadyEarned;
+    const bolts = remaining/multiplier;
+    total += bolts;
+    totalNormalCost += required;
+    rows.push({
+        level,
+        required,
+        alreadyEarned,
+        remaining,
+        bolts
+    });
 }
+return {
+    total,
+    rows,
+    totalNormalCost,
+    alreadyEarned:rows.reduce((sum,row)=>sum+row.alreadyEarned,0)
+};
+
+}
+
 function error(message) {
-    $("error").textContent=message;
-    $("error").style.display="block";
-    $("results").style.display="none";
+$(“error”).textContent=message;
+$(“error”).style.display=“block”;
+$(“results”).style.display=“none”;
 }
+
 function calculate() {
-    $("error").style.display="none";
-    const from=Number($("currentLevel").value);
-    const to=Number($("targetLevel").value);
-    const progress=Number($("currentProgress").value);
-    if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||
-       from<1||to<=from||to>CONFIG.maximumLevel){
-        return error("Enter valid levels. Target level must be higher than current level.");
-    }
-    const required=getLevelCost(from);
-    if(!Number.isFinite(progress)||progress<0||progress>=required){
-        return error(`Current progress must be between 0 and ${required-1} XP.`);
-    }
-    if(to-from>10000){
-        return error("Calculation range is too large.");
-    }
-    const result=calculateProgress(from,to,progress,vipEnabled);
-    if(!Number.isFinite(result.total)){
-        return error("Calculation exceeded supported number limits.");
-    }
-    const totalNormal=result.totalNormalCost;
-    const completed=result.alreadyEarned;
-    const overall=totalNormal===0?0:(completed/totalNormal)*100;
-    $("totalBolts").textContent=format(result.total);
-    $("earned").textContent=format(completed);
-    $("remainingLevels").textContent=to-from;
-    $("percentage").textContent=overall.toFixed(2)+"%";
-    $("progressText").textContent=overall.toFixed(2)+"%";
-    $("progressFill").style.width=Math.min(100,overall)+"%";
-    $("resultRoute").textContent=`LEVEL ${from} → LEVEL ${to}`;
-    const tbody=$("breakdown");
-    tbody.replaceChildren();
-    result.rows.forEach(row=>{
-        const tr=document.createElement("tr");
-        [`${row.level} → ${row.level+1}`,format(row.required),format(row.bolts)].forEach(value=>{
-            const td=document.createElement("td");
-            td.textContent=value;
-            tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-    });
-    lastResult={from,to,progress,vipEnabled,...result};
-    $("results").style.display="block";
-    saveSettings();
-    $("results").scrollIntoView({behavior:"smooth",block:"start"});
+$(“error”).style.display=“none”;
+
+const from=Number($("currentLevel").value);
+const to=Number($("targetLevel").value);
+const progress=Number($("currentProgress").value);
+if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||
+   from<1||to<=from||to>CONFIG.maximumLevel){
+    return error("Enter valid levels. Target level must be higher than current level.");
 }
+const required=getLevelCost(from);
+if(!Number.isFinite(progress)||progress<0||progress>=required){
+    return error(`Current progress must be between 0 and ${required-1} XP.`);
+}
+if(to-from>10000){
+    return error("Calculation range is too large.");
+}
+const result=calculateProgress(from,to,progress,vipEnabled);
+if(!Number.isFinite(result.total)){
+    return error("Calculation exceeded supported number limits.");
+}
+const totalNormal=result.totalNormalCost;
+const completed=result.alreadyEarned;
+const overall=totalNormal===0?0:(completed/totalNormal)*100;
+$("totalBolts").textContent=format(result.total);
+$("earned").textContent=format(completed);
+$("remainingLevels").textContent=to-from;
+$("percentage").textContent=overall.toFixed(2)+"%";
+$("progressText").textContent=overall.toFixed(2)+"%";
+$("progressFill").style.width=Math.min(100,overall)+"%";
+$("resultRoute").textContent=`LEVEL ${from} → LEVEL ${to}`;
+const tbody=$("breakdown");
+tbody.replaceChildren();
+result.rows.forEach(row=>{
+    const tr=document.createElement("tr");
+    [`${row.level} → ${row.level+1}`,format(row.required),format(row.bolts)].forEach(value=>{
+        const td=document.createElement("td");
+        td.textContent=value;
+        tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+});
+lastResult={from,to,progress,vipEnabled,...result};
+$("results").style.display="block";
+saveSettings();
+$("results").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+});
+
+}
+
 function renderUnlocks(){
-    const grid=$("unlockGrid");
-    grid.replaceChildren();
-    MONSTERS.forEach(monster=>{
-        const card=document.createElement("article");
-        card.className="unlock-card";
-        card.dataset.level=monster.level;
-        const level=document.createElement("div");
-        level.className="unlock-level";
-        level.textContent=monster.level===0?"STARTER":`LEVEL ${monster.level}`;
-        const name=document.createElement("h3");
-        name.textContent=monster.name;
-        const cost=document.createElement("div");
-        cost.className="unlock-cost";
-        cost.textContent=monster.level===0?"FREE":format(
-            monster.level*(monster.level-1)/2*CONFIG.xpPerLevel
-        );
-        const caption=document.createElement("div");
-        caption.className="unlock-caption";
-        caption.textContent=monster.description;
-        const status=document.createElement("div");
-        status.className="unlock-status";
-        const button=document.createElement("button");
-        button.className="unlock-button";
-        button.textContent=monster.level===0?"STARTER":"CALCULATE →";
-        button.disabled=monster.level===0;
-        button.addEventListener("click",()=>{
-            $("currentLevel").value=1;
-            $("targetLevel").value=monster.level;
-            $("currentProgress").value=0;
-            calculate();
-            $("calculator").scrollIntoView({behavior:"smooth"});
-        });
-        card.append(level,name,cost,caption,status,button);
-        grid.appendChild(card);
+const grid=$(“unlockGrid”);
+grid.replaceChildren();
+
+MONSTERS.forEach(monster=>{
+    const card=document.createElement("article");
+    card.className="unlock-card";
+    card.dataset.level=monster.level;
+    const level=document.createElement("div");
+    level.className="unlock-level";
+    level.textContent=monster.level===0?"STARTER":`LEVEL ${monster.level}`;
+    const name=document.createElement("h3");
+    name.textContent=monster.name;
+    const cost=document.createElement("div");
+    cost.className="unlock-cost";
+    cost.textContent=monster.level===0?"FREE":format(
+        monster.level*(monster.level-1)/2*CONFIG.xpPerLevel
+    );
+    const caption=document.createElement("div");
+    caption.className="unlock-caption";
+    caption.textContent=monster.description;
+    const status=document.createElement("div");
+    status.className="unlock-status";
+    const button=document.createElement("button");
+    button.className="unlock-button";
+    button.textContent=monster.level===0?"STARTER":"CALCULATE →";
+    button.disabled=monster.level===0;
+    button.addEventListener("click",()=>{
+        $("currentLevel").value=1;
+        $("targetLevel").value=monster.level;
+        $("currentProgress").value=0;
+        calculate();
+        $("calculator").scrollIntoView({behavior:"smooth"});
     });
-    updateUnlockStatus();
+    card.append(level,name,cost,caption,status,button);
+    grid.appendChild(card);
+});
+updateUnlockStatus();
+
 }
+
 function updateUnlockStatus(){
-    const current=Number($("currentLevel").value);
-    document.querySelectorAll(".unlock-card").forEach(card=>{
-        const level=Number(card.dataset.level);
-        const unlocked=current>=level;
-        card.classList.toggle("unlocked",unlocked);
-        card.querySelector(".unlock-status").textContent=unlocked?"UNLOCKED":"LOCKED";
-    });
+const current=Number($(“currentLevel”).value);
+
+document.querySelectorAll(".unlock-card").forEach(card=>{
+    const level=Number(card.dataset.level);
+    const unlocked=current>=level;
+    card.classList.toggle("unlocked",unlocked);
+    card.querySelector(".unlock-status").textContent=unlocked?"UNLOCKED":"LOCKED";
+});
+
 }
+
 function toggleVIP(){
-    vipEnabled=!vipEnabled;
+vipEnabled=!vipEnabled;
+
+$("vipToggle").classList.toggle("active",vipEnabled);
+$("vipToggle").setAttribute("aria-pressed",String(vipEnabled));
+$("vipStatus").textContent=vipEnabled
+    ?"Enabled — 1.5x earning multiplier"
+    :"Disabled — normal bolt earning";
+saveSettings();
+if(lastResult) calculate();
+
+}
+
+function exportResults(){
+if(!lastResult)return error(“Calculate a result before exporting.”);
+
+const lines=[
+    "GILLA BOLT CALCULATOR",
+    "=====================",
+    `From level: ${lastResult.from}`,
+    `Target level: ${lastResult.to}`,
+    `Current progress: ${lastResult.progress}`,
+    `VIP: ${lastResult.vipEnabled?"1.5x":"OFF"}`,
+    `Bolts required: ${format(lastResult.total)}`,
+    "",
+    "LEVEL BREAKDOWN",
+    ...lastResult.rows.map(row=>
+        `${row.level} -> ${row.level+1}: ${format(row.bolts)} bolts`
+    )
+];
+const blob=new Blob([lines.join("\n")],{
+    type:"text/plain;charset=utf-8"
+});
+const url=URL.createObjectURL(blob);
+const link=document.createElement("a");
+link.href=url;
+link.download="gilla-bolt-calculation.txt";
+link.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+}
+
+function saveSettings(){
+try{
+localStorage.setItem(“gillaCalculator”,JSON.stringify({
+currentLevel:$(“currentLevel”).value,
+targetLevel:$(“targetLevel”).value,
+currentProgress:$(“currentProgress”).value,
+vipEnabled
+}));
+}catch{
+console.warn(“Could not save settings.”);
+}
+}
+
+function loadSettings(){
+try{
+const saved=JSON.parse(localStorage.getItem(“gillaCalculator”)||“null”);
+
+    if(!saved)return;
+    if(typeof saved.currentLevel==="string")$("currentLevel").value=saved.currentLevel;
+    if(typeof saved.targetLevel==="string")$("targetLevel").value=saved.targetLevel;
+    if(typeof saved.currentProgress==="string")$("currentProgress").value=saved.currentProgress;
+    if(typeof saved.vipEnabled==="boolean")vipEnabled=saved.vipEnabled;
     $("vipToggle").classList.toggle("active",vipEnabled);
     $("vipToggle").setAttribute("aria-pressed",String(vipEnabled));
     $("vipStatus").textContent=vipEnabled
         ?"Enabled — 1.5x earning multiplier"
         :"Disabled — normal bolt earning";
-    saveSettings();
-    if(lastResult) calculate();
+}catch{
+    console.warn("Saved settings could not be loaded.");
 }
-function exportResults(){
-    if(!lastResult)return error("Calculate a result before exporting.");
-    const lines=[
-        "GILLA BOLT CALCULATOR",
-        "=====================",
-        `From level: ${lastResult.from}`,
-        `Target level: ${lastResult.to}`,
-        `Current progress: ${lastResult.progress}`,
-        `VIP: ${lastResult.vipEnabled?"1.5x":"OFF"}`,
-        `Bolts required: ${format(lastResult.total)}`,
-        "",
-        "LEVEL BREAKDOWN",
-        ...lastResult.rows.map(row=>`${row.level} -> ${row.level+1}: ${format(row.bolts)} bolts`)
-    ];
-    const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
-    const url=URL.createObjectURL(blob);
-    const link=document.createElement("a");
-    link.href=url;
-    link.download="gilla-bolt-calculation.txt";
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+
 }
-function saveSettings(){
-    try{
-        localStorage.setItem("gillaCalculator",JSON.stringify({
-            currentLevel:$("currentLevel").value,
-            targetLevel:$("targetLevel").value,
-            currentProgress:$("currentProgress").value,
-            vipEnabled
-        }));
-    }catch{
-        console.warn("Could not save settings.");
-    }
+
+document.querySelectorAll(”.monster-button”).forEach(button=>{
+button.addEventListener(“click”,()=>{
+$(“targetLevel”).value=button.dataset.level;
+
+    document.querySelectorAll(".monster-button").forEach(item=>
+        item.classList.remove("selected")
+    );
+    button.classList.add("selected");
+    calculate();
+});
+
+});
+
+$(“calculateButton”).addEventListener(“click”,calculate);
+$(“vipToggle”).addEventListener(“click”,toggleVIP);
+$(“exportButton”).addEventListener(“click”,exportResults);
+
+$(“currentLevel”).addEventListener(“input”,()=>{
+const level=Number($(“currentLevel”).value);
+
+if(Number.isSafeInteger(level)&&level>0){
+    $("progressHint").textContent=`0 / ${format(getLevelCost(level))} XP`;
+    updateUnlockStatus();
 }
-function loadSettings(){
-    try{
-        const saved=JSON.parse(localStorage.getItem("gillaCalculator")||"null");
-        if(!saved)return;
-        if(typeof saved.currentLevel==="string")$("currentLevel").value=saved.currentLevel;
-        if(typeof saved.targetLevel==="string")$("targetLevel").value=saved.targetLevel;
-        if(typeof saved.currentProgress==="string")$("currentProgress").value=saved.currentProgress;
-        if(typeof saved.vipEnabled==="boolean")vipEnabled=saved.vipEnabled;
-        $("vipToggle").classList.toggle("active",vipEnabled);
-        $("vipToggle").setAttribute("aria-pressed",String(vipEnabled));
-        $("vipStatus").textContent=vipEnabled
-            ?"Enabled — 1.5x earning multiplier"
-            :"Disabled — normal bolt earning";
-    }catch{
-        console.warn("Saved settings could not be loaded.");
-    }
+
+});
+
+$(“currentProgress”).addEventListener(“input”,()=>{
+const level=Number($(“currentLevel”).value);
+const progress=Number($(“currentProgress”).value);
+
+if(level>0&&Number.isFinite(progress)){
+    $("progressHint").textContent=`${format(progress)} / ${format(getLevelCost(level))} XP`;
 }
-document.querySelectorAll(".monster-button").forEach(button=>{
-    button.addEventListener("click",()=>{
-        $("targetLevel").value=button.dataset.level;
-        document.querySelectorAll(".monster-button").forEach(item=>item.classList.remove("selected"));
-        button.classList.add("selected");
-        calculate();
-    });
+
 });
-$("calculateButton").addEventListener("click",calculate);
-$("vipToggle").addEventListener("click",toggleVIP);
-$("exportButton").addEventListener("click",exportResults);
-$("currentLevel").addEventListener("input",()=>{
-    const level=Number($("currentLevel").value);
-    if(Number.isSafeInteger(level)&&level>0){
-        $("progressHint").textContent=`0 / ${format(getLevelCost(level))} XP`;
-        updateUnlockStatus();
-    }
+
+$(“menuButton”).addEventListener(“click”,()=>{
+const opened=$(“navLinks”).classList.toggle(“open”);
+$(“menuButton”).setAttribute(“aria-expanded”,String(opened));
 });
-$("currentProgress").addEventListener("input",()=>{
-    const level=Number($("currentLevel").value);
-    const progress=Number($("currentProgress").value);
-    if(level>0&&Number.isFinite(progress)){
-        $("progressHint").textContent=`${format(progress)} / ${format(getLevelCost(level))} XP`;
-    }
+
+document.querySelectorAll(”.nav-links a”).forEach(link=>{
+link.addEventListener(“click”,()=>{
+$(“navLinks”).classList.remove(“open”);
+$(“menuButton”).setAttribute(“aria-expanded”,“false”);
 });
-$("menuButton").addEventListener("click",()=>{
-    const opened=$("navLinks").classList.toggle("open");
-    $("menuButton").setAttribute("aria-expanded",String(opened));
 });
-document.querySelectorAll(".nav-links a").forEach(link=>{
-    link.addEventListener("click",()=>{
-        $("navLinks").classList.remove("open");
-        $("menuButton").setAttribute("aria-expanded","false");
-    });
-});
+
 loadSettings();
 renderUnlocks();
 updateUnlockStatus();
-</script>
 </body>
 </html>
