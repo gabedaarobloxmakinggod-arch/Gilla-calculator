@@ -16,7 +16,7 @@
 
 <style>
 
-:root {
+:root{
 
     --bg:#11130f;
 
@@ -33,8 +33,6 @@
     --muted:#969b8e;
 
     --border:#373e31;
-
-    --red:#e16b58;
 
 }
 
@@ -112,7 +110,7 @@ input:focus{border-color:var(--green);box-shadow:0 0 0 2px #a5e85b20}
 
 .toggle.active:after{left:25px;background:#18200f}
 
-.monsters{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:20px}
+.monsters{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:20px}
 
 .monster-button{padding:12px 4px;background:var(--panel2);color:#c3c8ba;border:1px solid var(--border);border-radius:4px;font-size:10px}
 
@@ -182,67 +180,15 @@ td{color:#d8ddcf}
 
 .unlock-button:hover{border-color:var(--green)}
 
-/* RECYCLER */
+.recycler-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 
-.recycler-grid{
+.recycler-group{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:15px}
 
-    display:grid;
+.recycler-group.sunstone,.recycler-group.ruby{grid-column:1/-1}
 
-    grid-template-columns:repeat(3,1fr);
+.recycler-group h3{font-family:'Barlow Condensed';font-size:22px;color:var(--green);margin-bottom:10px}
 
-    gap:12px;
-
-}
-
-.recycler-group{
-
-    background:var(--panel2);
-
-    border:1px solid var(--border);
-
-    border-radius:5px;
-
-    padding:15px;
-
-}
-
-/* Sunstone and Ruby each occupy an entire row */
-
-.recycler-group.sunstone,
-
-.recycler-group.ruby{
-
-    grid-column:1 / -1;
-
-}
-
-.recycler-group h3{
-
-    font-family:'Barlow Condensed';
-
-    font-size:22px;
-
-    color:var(--green);
-
-    margin-bottom:10px;
-
-}
-
-.recycler-item{
-
-    display:flex;
-
-    justify-content:space-between;
-
-    gap:8px;
-
-    padding:7px 0;
-
-    border-bottom:1px solid var(--border);
-
-    font-size:10px;
-
-}
+.recycler-item{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:10px}
 
 .recycler-item:last-child{border:0}
 
@@ -266,7 +212,7 @@ footer strong{color:var(--green)}
 
     .recycler-group.sunstone,.recycler-group.ruby{grid-column:auto}
 
-    .monsters{grid-template-columns:repeat(3,1fr)}
+    .monsters{grid-template-columns:repeat(2,1fr)}
 
 }
 
@@ -304,7 +250,7 @@ footer strong{color:var(--green)}
 
 </div>
 
-<button class="menu-button" id="menuButton">MENU ☰</button>
+<button class="menu-button" id="menuButton" aria-expanded="false">MENU ☰</button>
 
 </div>
 
@@ -350,7 +296,7 @@ footer strong{color:var(--green)}
 
 <label for="currentLevel">CURRENT LEVEL</label>
 
-<input id="currentLevel" type="number" min="1" max="10000" value="1">
+<input id="currentLevel" type="number" min="1" max="10000" step="1" value="1">
 
 </div>
 
@@ -358,7 +304,7 @@ footer strong{color:var(--green)}
 
 <label for="targetLevel">TARGET LEVEL</label>
 
-<input id="targetLevel" type="number" min="2" max="10001" value="20">
+<input id="targetLevel" type="number" min="2" max="10000" step="1" value="20">
 
 </div>
 
@@ -366,7 +312,7 @@ footer strong{color:var(--green)}
 
 <label for="currentProgress">CURRENT LEVEL PROGRESS (XP)</label>
 
-<input id="currentProgress" type="number" min="0" value="0">
+<input id="currentProgress" type="number" min="0" step="1" value="0">
 
 <span class="hint" id="progressHint">0 / 100 XP</span>
 
@@ -418,6 +364,8 @@ footer strong{color:var(--green)}
 
 <button class="monster-button" data-level="120">DRILL · 120</button>
 
+<button class="monster-button" data-level="140">GRAPPLER · 140</button>
+
 </div>
 
 <button class="primary" id="calculateButton">CALCULATE BOLTS →</button>
@@ -446,29 +394,11 @@ footer strong{color:var(--green)}
 
 <div class="stats">
 
-<div class="stat">
+<div class="stat"><small>ALREADY EARNED</small><strong id="earned">0</strong></div>
 
-<small>ALREADY EARNED</small>
+<div class="stat"><small>LEVELS REMAINING</small><strong id="remainingLevels">0</strong></div>
 
-<strong id="earned">0</strong>
-
-</div>
-
-<div class="stat">
-
-<small>LEVELS REMAINING</small>
-
-<strong id="remainingLevels">0</strong>
-
-</div>
-
-<div class="stat">
-
-<small>PROGRESS</small>
-
-<strong id="percentage">0%</strong>
-
-</div>
+<div class="stat"><small>PROGRESS</small><strong id="percentage">0%</strong></div>
 
 </div>
 
@@ -498,15 +428,7 @@ footer strong{color:var(--green)}
 
 <thead>
 
-<tr>
-
-<th>LEVEL</th>
-
-<th>XP REQUIRED</th>
-
-<th>BOLTS NEEDED</th>
-
-</tr>
+<tr><th>LEVEL</th><th>XP REQUIRED</th><th>BOLTS NEEDED</th></tr>
 
 </thead>
 
@@ -604,8 +526,6 @@ footer strong{color:var(--green)}
 
 </div>
 
-<!-- SUNSTONE SECTION -->
-
 <div class="recycler-group sunstone">
 
 <h3>SUNSTONE</h3>
@@ -617,8 +537,6 @@ footer strong{color:var(--green)}
 <div class="recycler-item"><span>Big Sunstone</span><span>1,450</span></div>
 
 </div>
-
-<!-- RUBY SECTION -->
 
 <div class="recycler-group ruby">
 
@@ -656,11 +574,11 @@ NOT AFFILIATED WITH GILLA.
 
 const CONFIG = {
 
-    xpPerLevel: 100,
+    xpPerLevel:100,
 
-    vipMultiplier: 1.5,
+    vipMultiplier:1.5,
 
-    maximumLevel: 10000
+    maximumLevel:10000
 
 };
 
@@ -678,51 +596,57 @@ const MONSTERS = [
 
     {name:"Skewer",level:100,description:"Fifth monster unlock"},
 
-    {name:"Drill",level:120,description:"Sixth monster unlock"}
+    {name:"Drill",level:120,description:"Sixth monster unlock"},
+
+    {name:"Grappler",level:140,description:"Seventh monster unlock"}
 
 ];
 
 const $ = id => document.getElementById(id);
 
+/* All displayed numeric values are whole numbers. */
+
 const format = value => new Intl.NumberFormat("en-US",{
 
-    maximumFractionDigits:2
+    maximumFractionDigits:0
 
-}).format(value);
+}).format(Math.ceil(value));
 
-let vipEnabled = false;
+let vipEnabled=false;
 
-let lastResult = null;
+let lastResult=null;
 
-function getLevelCost(level) {
+function getLevelCost(level){
 
-    return level * CONFIG.xpPerLevel;
+    return level*CONFIG.xpPerLevel;
 
 }
 
-function calculateProgress(from,to,progress,vip) {
+function calculateProgress(from,to,progress,vip){
 
-    const multiplier = vip ? CONFIG.vipMultiplier : 1;
+    const multiplier=vip?CONFIG.vipMultiplier:1;
 
-    const rows = [];
+    const rows=[];
 
-    let total = 0;
+    let total=0;
 
-    let totalNormalCost = 0;
+    let totalNormalCost=0;
 
     for(let level=from;level<to;level++){
 
-        const required = getLevelCost(level);
+        const required=getLevelCost(level);
 
-        const alreadyEarned = level === from ? progress : 0;
+        const alreadyEarned=level===from?progress:0;
 
-        const remaining = required-alreadyEarned;
+        const remaining=required-alreadyEarned;
 
-        const bolts = remaining/multiplier;
+        /* Round each level's bolt requirement UP. */
 
-        total += bolts;
+        const bolts=Math.ceil(remaining/multiplier);
 
-        totalNormalCost += required;
+        total+=bolts;
+
+        totalNormalCost+=required;
 
         rows.push({
 
@@ -754,7 +678,7 @@ function calculateProgress(from,to,progress,vip) {
 
 }
 
-function error(message) {
+function showError(message){
 
     $("error").textContent=message;
 
@@ -764,7 +688,7 @@ function error(message) {
 
 }
 
-function calculate() {
+function calculate(){
 
     $("error").style.display="none";
 
@@ -778,21 +702,15 @@ function calculate() {
 
        from<1||to<=from||to>CONFIG.maximumLevel){
 
-        return error("Enter valid levels. Target level must be higher than current level.");
+        return showError("Enter valid levels. Target level must be higher than current level.");
 
     }
 
     const required=getLevelCost(from);
 
-    if(!Number.isFinite(progress)||progress<0||progress>=required){
+    if(!Number.isSafeInteger(progress)||progress<0||progress>=required){
 
-        return error(`Current progress must be between 0 and ${required-1} XP.`);
-
-    }
-
-    if(to-from>10000){
-
-        return error("Calculation range is too large.");
+        return showError(`Current progress must be a whole number between 0 and ${required-1} XP.`);
 
     }
 
@@ -800,15 +718,15 @@ function calculate() {
 
     if(!Number.isFinite(result.total)){
 
-        return error("Calculation exceeded supported number limits.");
+        return showError("Calculation exceeded supported number limits.");
 
     }
 
-    const totalNormal=result.totalNormalCost;
-
     const completed=result.alreadyEarned;
 
-    const overall=totalNormal===0?0:(completed/totalNormal)*100;
+    const overall=result.totalNormalCost===0?0:
+
+        Math.round((completed/result.totalNormalCost)*100);
 
     $("totalBolts").textContent=format(result.total);
 
@@ -816,9 +734,9 @@ function calculate() {
 
     $("remainingLevels").textContent=to-from;
 
-    $("percentage").textContent=overall.toFixed(2)+"%";
+    $("percentage").textContent=overall+"%";
 
-    $("progressText").textContent=overall.toFixed(2)+"%";
+    $("progressText").textContent=overall+"%";
 
     $("progressFill").style.width=Math.min(100,overall)+"%";
 
@@ -832,7 +750,15 @@ function calculate() {
 
         const tr=document.createElement("tr");
 
-        [`${row.level} → ${row.level+1}`,format(row.required),format(row.bolts)].forEach(value=>{
+        [
+
+            `${row.level} → ${row.level+1}`,
+
+            format(row.required),
+
+            format(row.bolts)
+
+        ].forEach(value=>{
 
             const td=document.createElement("td");
 
@@ -950,7 +876,9 @@ function updateUnlockStatus(){
 
         card.classList.toggle("unlocked",unlocked);
 
-        card.querySelector(".unlock-status").textContent=unlocked?"UNLOCKED":"LOCKED";
+        card.querySelector(".unlock-status").textContent=
+
+            unlocked?"UNLOCKED":"LOCKED";
 
     });
 
@@ -972,13 +900,17 @@ function toggleVIP(){
 
     saveSettings();
 
-    if(lastResult) calculate();
+    if(lastResult)calculate();
 
 }
 
 function exportResults(){
 
-    if(!lastResult)return error("Calculate a result before exporting.");
+    if(!lastResult){
+
+        return showError("Calculate a result before exporting.");
+
+    }
 
     const lines=[
 
@@ -1056,17 +988,29 @@ function loadSettings(){
 
     try{
 
-        const saved=JSON.parse(localStorage.getItem("gillaCalculator")||"null");
+        const saved=JSON.parse(
+
+            localStorage.getItem("gillaCalculator")||"null"
+
+        );
 
         if(!saved)return;
 
-        if(typeof saved.currentLevel==="string")$("currentLevel").value=saved.currentLevel;
+        if(typeof saved.currentLevel==="string")
 
-        if(typeof saved.targetLevel==="string")$("targetLevel").value=saved.targetLevel;
+            $("currentLevel").value=saved.currentLevel;
 
-        if(typeof saved.currentProgress==="string")$("currentProgress").value=saved.currentProgress;
+        if(typeof saved.targetLevel==="string")
 
-        if(typeof saved.vipEnabled==="boolean")vipEnabled=saved.vipEnabled;
+            $("targetLevel").value=saved.targetLevel;
+
+        if(typeof saved.currentProgress==="string")
+
+            $("currentProgress").value=saved.currentProgress;
+
+        if(typeof saved.vipEnabled==="boolean")
+
+            vipEnabled=saved.vipEnabled;
 
         $("vipToggle").classList.toggle("active",vipEnabled);
 
@@ -1118,7 +1062,9 @@ $("currentLevel").addEventListener("input",()=>{
 
     if(Number.isSafeInteger(level)&&level>0){
 
-        $("progressHint").textContent=`0 / ${format(getLevelCost(level))} XP`;
+        $("progressHint").textContent=
+
+            `0 / ${format(getLevelCost(level))} XP`;
 
         updateUnlockStatus();
 
@@ -1134,7 +1080,9 @@ $("currentProgress").addEventListener("input",()=>{
 
     if(level>0&&Number.isFinite(progress)){
 
-        $("progressHint").textContent=`${format(progress)} / ${format(getLevelCost(level))} XP`;
+        $("progressHint").textContent=
+
+            `${format(progress)} / ${format(getLevelCost(level))} XP`;
 
     }
 
